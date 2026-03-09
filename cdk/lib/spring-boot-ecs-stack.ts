@@ -55,18 +55,22 @@ export class SpringBootEcsStack extends cdk.Stack {
     const service = new ecs.FargateService(this, 'SpringBootService', {
       cluster,
       taskDefinition,
-      desiredCount: 2,
+      desiredCount: 4, // Increased from 2 to 4 for better availability
       assignPublicIp: false,
       vpcSubnets: {
         subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS
       },
-      healthCheckGracePeriod: cdk.Duration.seconds(60)
+      healthCheckGracePeriod: cdk.Duration.seconds(120), // Increased from 60 to 120 for Spring Boot startup
+      minHealthyPercent: 50, // Allow rolling updates
+      maxHealthyPercent: 200 // Allow extra tasks during deployment
     });
 
     // Application Load Balancer
     const alb = new elbv2.ApplicationLoadBalancer(this, 'SpringBootALB', {
       vpc,
-      internetFacing: true
+      internetFacing: true,
+      idleTimeout: cdk.Duration.seconds(120), // Increased from default 60 to handle slow connections
+      http2Enabled: true // Enable HTTP/2 for better performance
     });
 
     const listener = alb.addListener('HttpListener', {
@@ -74,23 +78,26 @@ export class SpringBootEcsStack extends cdk.Stack {
       open: true
     });
 
-    listener.addTargets('SpringBootTarget', {
+    const targetGroup = listener.addTargets('SpringBootTarget', {
       port: 8080,
       protocol: elbv2.ApplicationProtocol.HTTP,
       targets: [service],
       healthCheck: {
         path: '/api/health',
         interval: cdk.Duration.seconds(30),
-        timeout: cdk.Duration.seconds(5),
+        timeout: cdk.Duration.seconds(10), // Increased from 5 to 10 seconds
         healthyThresholdCount: 2,
-        unhealthyThresholdCount: 3
+        unhealthyThresholdCount: 5, // Increased from 3 to 5 to be more tolerant
+        healthyHttpCodes: '200' // Explicitly set expected status code
       },
-      deregistrationDelay: cdk.Duration.seconds(30)
+      deregistrationDelay: cdk.Duration.seconds(30),
+      slowStart: cdk.Duration.seconds(60), // Gradually ramp up traffic to new targets
+      stickinessCookieDuration: cdk.Duration.hours(1) // Enable session stickiness
     });
 
     // Auto Scaling
     const scaling = service.autoScaleTaskCount({
-      minCapacity: 2,
+      minCapacity: 4, // Increased from 2 to match desiredCount
       maxCapacity: 10
     });
 
@@ -150,6 +157,58 @@ export class SpringBootEcsStack extends cdk.Stack {
       })
     );
 
+    // Add Target Health monitoring
+    dashboard.addWidgets(
+      new cloudwatch.GraphWidget({
+        title: 'ALB Target Health',
+        left: [
+          new cloudwatch.Metric({
+            namespace: 'AWS/ApplicationELB',
+            metricName: 'HealthyHostCount',
+            dimensionsMap: {
+              TargetGroup: targetGroup.targetGroupFullName,
+              LoadBalancer: alb.loadBalancerFullName
+            },
+            statistic: 'Average',
+            label: 'Healthy Targets'
+          }),
+          new cloudwatch.Metric({
+            namespace: 'AWS/ApplicationELB',
+            metricName: 'UnHealthyHostCount',
+            dimensionsMap: {
+              TargetGroup: targetGroup.targetGroupFullName,
+              LoadBalancer: alb.loadBalancerFullName
+            },
+            statistic: 'Average',
+            label: 'Unhealthy Targets'
+          })
+        ]
+      }),
+      new cloudwatch.GraphWidget({
+        title: 'ALB Connection Metrics',
+        left: [
+          new cloudwatch.Metric({
+            namespace: 'AWS/ApplicationELB',
+            metricName: 'ActiveConnectionCount',
+            dimensionsMap: {
+              LoadBalancer: alb.loadBalancerFullName
+            },
+            statistic: 'Sum',
+            label: 'Active Connections'
+          }),
+          new cloudwatch.Metric({
+            namespace: 'AWS/ApplicationELB',
+            metricName: 'NewConnectionCount',
+            dimensionsMap: {
+              LoadBalancer: alb.loadBalancerFullName
+            },
+            statistic: 'Sum',
+            label: 'New Connections'
+          })
+        ]
+      })
+    );
+
     // Performance Alarms
     const highResponseTimeAlarm = new cloudwatch.Alarm(this, 'HighResponseTimeAlarm', {
       metric: alb.metricTargetResponseTime({ statistic: 'p95' }),
@@ -165,6 +224,22 @@ export class SpringBootEcsStack extends cdk.Stack {
       alarmDescription: 'Target 5xx errors exceed 10 in 5 minutes'
     });
 
+    // Alarm for unhealthy targets
+    const unhealthyTargetAlarm = new cloudwatch.Alarm(this, 'UnhealthyTargetAlarm', {
+      metric: new cloudwatch.Metric({
+        namespace: 'AWS/ApplicationELB',
+        metricName: 'UnHealthyHostCount',
+        dimensionsMap: {
+          TargetGroup: targetGroup.targetGroupFullName,
+          LoadBalancer: alb.loadBalancerFullName
+        },
+        statistic: 'Average'
+      }),
+      threshold: 1,
+      evaluationPeriods: 2,
+      alarmDescription: 'One or more targets are unhealthy'
+    });
+
     // Outputs
     new cdk.CfnOutput(this, 'LoadBalancerDNS', {
       value: alb.loadBalancerDnsName,
@@ -176,9 +251,29 @@ export class SpringBootEcsStack extends cdk.Stack {
       description: 'Service URL'
     });
 
+    new cdk.CfnOutput(this, 'HealthCheckUrl', {
+      value: `http://${alb.loadBalancerDnsName}/api/health`,
+      description: 'Health Check URL'
+    });
+
     new cdk.CfnOutput(this, 'DashboardUrl', {
       value: `https://console.aws.amazon.com/cloudwatch/home?region=${this.region}#dashboards:name=SpringBoot-ECS-Performance`,
       description: 'CloudWatch Dashboard URL'
+    });
+
+    new cdk.CfnOutput(this, 'TaskCount', {
+      value: '4',
+      description: 'Number of ECS tasks running'
+    });
+
+    new cdk.CfnOutput(this, 'ClusterName', {
+      value: cluster.clusterName,
+      description: 'ECS Cluster Name'
+    });
+
+    new cdk.CfnOutput(this, 'ServiceName', {
+      value: service.serviceName,
+      description: 'ECS Service Name'
     });
   }
 }
