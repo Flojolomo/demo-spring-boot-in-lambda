@@ -2,6 +2,7 @@ import * as cdk from 'aws-cdk-lib';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as logs from 'aws-cdk-lib/aws-logs';
+import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import { Construct } from 'constructs';
 
 export class SpringBootLambdaStack extends cdk.Stack {
@@ -26,7 +27,9 @@ export class SpringBootLambdaStack extends cdk.Stack {
       memorySize: 1024,
       timeout: cdk.Duration.seconds(30),
       environment: {
-        JAVA_TOOL_OPTIONS: '-XX:+TieredCompilation -XX:TieredStopAtLevel=1'
+        JAVA_TOOL_OPTIONS: '-XX:+TieredCompilation -XX:TieredStopAtLevel=1',
+        OTEL_SERVICE_NAME: 'spring-boot-lambda',
+        OTEL_RESOURCE_ATTRIBUTES: 'deployment.environment=prod'
       },
       logRetention: logs.RetentionDays.ONE_WEEK,
       tracing: lambda.Tracing.ACTIVE
@@ -57,6 +60,58 @@ export class SpringBootLambdaStack extends cdk.Stack {
       anyMethod: true
     });
 
+    // CloudWatch Dashboard for Performance Monitoring
+    const dashboard = new cloudwatch.Dashboard(this, 'LambdaPerformanceDashboard', {
+      dashboardName: 'SpringBoot-Lambda-Performance'
+    });
+
+    dashboard.addWidgets(
+      new cloudwatch.GraphWidget({
+        title: 'Lambda Duration (ms)',
+        left: [springBootFunction.metricDuration({ statistic: 'Average' })],
+        right: [
+          springBootFunction.metricDuration({ statistic: 'p95', label: 'P95' }),
+          springBootFunction.metricDuration({ statistic: 'p99', label: 'P99' })
+        ]
+      }),
+      new cloudwatch.GraphWidget({
+        title: 'Lambda Invocations & Errors',
+        left: [springBootFunction.metricInvocations()],
+        right: [springBootFunction.metricErrors()]
+      })
+    );
+
+    dashboard.addWidgets(
+      new cloudwatch.GraphWidget({
+        title: 'API Gateway Latency (ms)',
+        left: [api.metricLatency({ statistic: 'Average' })],
+        right: [
+          api.metricLatency({ statistic: 'p95', label: 'P95' }),
+          api.metricLatency({ statistic: 'p99', label: 'P99' })
+        ]
+      }),
+      new cloudwatch.GraphWidget({
+        title: 'API Gateway Requests',
+        left: [api.metricCount()],
+        right: [api.metricClientError(), api.metricServerError()]
+      })
+    );
+
+    // Performance Alarms
+    const highLatencyAlarm = new cloudwatch.Alarm(this, 'HighLatencyAlarm', {
+      metric: springBootFunction.metricDuration({ statistic: 'p95' }),
+      threshold: 3000,
+      evaluationPeriods: 2,
+      alarmDescription: 'Lambda P95 latency exceeds 3 seconds'
+    });
+
+    const errorRateAlarm = new cloudwatch.Alarm(this, 'ErrorRateAlarm', {
+      metric: springBootFunction.metricErrors({ statistic: 'Sum' }),
+      threshold: 10,
+      evaluationPeriods: 1,
+      alarmDescription: 'Lambda error count exceeds 10 in 5 minutes'
+    });
+
     // Outputs
     new cdk.CfnOutput(this, 'ApiUrl', {
       value: api.url,
@@ -66,6 +121,11 @@ export class SpringBootLambdaStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'FunctionName', {
       value: springBootFunction.functionName,
       description: 'Lambda Function Name'
+    });
+
+    new cdk.CfnOutput(this, 'DashboardUrl', {
+      value: `https://console.aws.amazon.com/cloudwatch/home?region=${this.region}#dashboards:name=SpringBoot-Lambda-Performance`,
+      description: 'CloudWatch Dashboard URL'
     });
   }
 }

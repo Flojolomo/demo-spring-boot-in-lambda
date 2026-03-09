@@ -3,6 +3,7 @@ import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as ecs from 'aws-cdk-lib/aws-ecs';
 import * as elbv2 from 'aws-cdk-lib/aws-elasticloadbalancingv2';
 import * as logs from 'aws-cdk-lib/aws-logs';
+import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import { Platform } from 'aws-cdk-lib/aws-ecr-assets';
 import { Construct } from 'constructs';
 
@@ -39,7 +40,9 @@ export class SpringBootEcsStack extends cdk.Stack {
         logRetention: logs.RetentionDays.ONE_WEEK
       }),
       environment: {
-        SPRING_PROFILES_ACTIVE: 'ecs'
+        SPRING_PROFILES_ACTIVE: 'ecs',
+        OTEL_SERVICE_NAME: 'spring-boot-ecs',
+        OTEL_RESOURCE_ATTRIBUTES: 'deployment.environment=prod'
       }
     });
 
@@ -99,6 +102,69 @@ export class SpringBootEcsStack extends cdk.Stack {
       targetUtilizationPercent: 80
     });
 
+    // CloudWatch Dashboard for Performance Monitoring
+    const dashboard = new cloudwatch.Dashboard(this, 'EcsPerformanceDashboard', {
+      dashboardName: 'SpringBoot-ECS-Performance'
+    });
+
+    dashboard.addWidgets(
+      new cloudwatch.GraphWidget({
+        title: 'ALB Target Response Time (ms)',
+        left: [alb.metricTargetResponseTime({ statistic: 'Average' })],
+        right: [
+          alb.metricTargetResponseTime({ statistic: 'p95', label: 'P95' }),
+          alb.metricTargetResponseTime({ statistic: 'p99', label: 'P99' })
+        ]
+      }),
+      new cloudwatch.GraphWidget({
+        title: 'ALB Request Count & Errors',
+        left: [alb.metricRequestCount()],
+        right: [
+          alb.metricHttpCodeTarget(elbv2.HttpCodeTarget.TARGET_4XX_COUNT),
+          alb.metricHttpCodeTarget(elbv2.HttpCodeTarget.TARGET_5XX_COUNT)
+        ]
+      })
+    );
+
+    dashboard.addWidgets(
+      new cloudwatch.GraphWidget({
+        title: 'ECS Service CPU & Memory',
+        left: [
+          service.metricCpuUtilization(),
+          service.metricMemoryUtilization()
+        ]
+      }),
+      new cloudwatch.GraphWidget({
+        title: 'ECS Task Count',
+        left: [
+          new cloudwatch.Metric({
+            namespace: 'AWS/ECS',
+            metricName: 'RunningTaskCount',
+            dimensionsMap: {
+              ServiceName: service.serviceName,
+              ClusterName: cluster.clusterName
+            },
+            statistic: 'Average'
+          })
+        ]
+      })
+    );
+
+    // Performance Alarms
+    const highResponseTimeAlarm = new cloudwatch.Alarm(this, 'HighResponseTimeAlarm', {
+      metric: alb.metricTargetResponseTime({ statistic: 'p95' }),
+      threshold: 3,
+      evaluationPeriods: 2,
+      alarmDescription: 'ALB P95 response time exceeds 3 seconds'
+    });
+
+    const target5xxAlarm = new cloudwatch.Alarm(this, 'Target5xxAlarm', {
+      metric: alb.metricHttpCodeTarget(elbv2.HttpCodeTarget.TARGET_5XX_COUNT),
+      threshold: 10,
+      evaluationPeriods: 1,
+      alarmDescription: 'Target 5xx errors exceed 10 in 5 minutes'
+    });
+
     // Outputs
     new cdk.CfnOutput(this, 'LoadBalancerDNS', {
       value: alb.loadBalancerDnsName,
@@ -108,6 +174,11 @@ export class SpringBootEcsStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'ServiceUrl', {
       value: `http://${alb.loadBalancerDnsName}`,
       description: 'Service URL'
+    });
+
+    new cdk.CfnOutput(this, 'DashboardUrl', {
+      value: `https://console.aws.amazon.com/cloudwatch/home?region=${this.region}#dashboards:name=SpringBoot-ECS-Performance`,
+      description: 'CloudWatch Dashboard URL'
     });
   }
 }

@@ -1,9 +1,9 @@
 FROM public.ecr.aws/docker/library/maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /app
 COPY lambda/pom.xml .
-RUN mvn dependency:go-offline
+RUN mvn dependency:go-offline -Pecs
 COPY lambda/src ./src
-RUN mvn clean package -DskipTests
+RUN mvn clean package -Pecs -DskipTests
 
 FROM public.ecr.aws/docker/library/eclipse-temurin:17-jre
 WORKDIR /app
