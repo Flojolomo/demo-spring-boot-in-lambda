@@ -1,0 +1,17 @@
+# CDK
+cdk/node_modules/
+cdk/cdk.out/
+cdk/*.js
+cdk/*.d.ts
+
+# Maven
+lambda/target/
+lambda/.mvn/
+lambda/mvnw
+lambda/mvnw.cmd
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store
