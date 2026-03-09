@@ -12,7 +12,17 @@ export class SpringBootLambdaStack extends cdk.Stack {
     const springBootFunction = new lambda.Function(this, 'SpringBootFunction', {
       runtime: lambda.Runtime.JAVA_17,
       handler: 'com.demo.StreamLambdaHandler::handleRequest',
-      code: lambda.Code.fromAsset('../lambda/target/spring-boot-lambda-demo-1.0.0.jar'),
+      code: lambda.Code.fromAsset('../lambda', {
+        bundling: {
+          image: lambda.Runtime.JAVA_17.bundlingImage,
+          command: [
+            '/bin/sh',
+            '-c',
+            'mvn clean package && cp target/spring-boot-lambda-demo-1.0.0.jar /asset-output/'
+          ],
+          user: 'root'
+        }
+      }),
       memorySize: 1024,
       timeout: cdk.Duration.seconds(30),
       environment: {

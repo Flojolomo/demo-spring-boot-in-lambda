@@ -52,14 +52,23 @@ cd ..
 
 ## API Endpoints
 
-After deployment, the API Gateway URL will be displayed. Test the endpoints:
+After deployment, CDK will output the API Gateway URL. Test the endpoints:
 
 ```bash
+# Replace <api-url> with your actual API Gateway URL from CDK output
+API_URL="https://<api-id>.execute-api.<region>.amazonaws.com/prod"
+
 # Health check
-curl https://<api-id>.execute-api.<region>.amazonaws.com/prod/api/health
+curl $API_URL/api/health
 
 # Hello endpoint
-curl https://<api-id>.execute-api.<region>.amazonaws.com/prod/api/hello
+curl $API_URL/api/hello
+```
+
+Example response:
+```json
+{"status":"healthy","service":"spring-boot-lambda-demo"}
+{"message":"Hello from Spring Boot on AWS Lambda!"}
 ```
 
 ## Well-Architected Framework Alignment
