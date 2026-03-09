@@ -20,3 +20,15 @@ public class DemoController {
         return Map.of("message", "Hello from Spring Boot on AWS Lambda!");
     }
 }
+
+@RestController
+class RootController {
+    
+    @GetMapping("/")
+    public Map<String, String> root() {
+        return Map.of(
+            "message", "Spring Boot Demo API",
+            "endpoints", "/api/health, /api/hello"
+        );
+    }
+}
