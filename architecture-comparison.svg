@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
+  <!-- Title -->
+  <text x="600" y="30" font-size="24" font-weight="bold" text-anchor="middle" fill="#333">
+    Lambda vs ECS Performance Comparison
+  </text>
+  
+  <!-- Lambda Architecture (Left Side) -->
+  <g id="lambda-arch">
+    <!-- Background -->
+    <rect x="50" y="60" width="500" height="320" fill="#e8f5e9" stroke="#4caf50" stroke-width="2" rx="10"/>
+    <text x="300" y="90" font-size="18" font-weight="bold" text-anchor="middle" fill="#2e7d32">
+      Lambda Architecture ✅
+    </text>
+    
+    <!-- Client -->
+    <circle cx="120" cy="150" r="30" fill="#2196f3" stroke="#1565c0" stroke-width="2"/>
+    <text x="120" y="155" font-size="12" text-anchor="middle" fill="white">Client</text>
+    
+    <!-- Arrow to API Gateway -->
+    <line x1="150" y1="150" x2="220" y2="150" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <text x="185" y="140" font-size="10" fill="#666">61ms</text>
+    
+    <!-- API Gateway -->
+    <rect x="220" y="120" width="100" height="60" fill="#ff9800" stroke="#f57c00" stroke-width="2" rx="5"/>
+    <text x="270" y="145" font-size="12" text-anchor="middle" fill="white">API</text>
+    <text x="270" y="160" font-size="12" text-anchor="middle" fill="white">Gateway</text>
+    
+    <!-- Arrow to Lambda -->
+    <line x1="320" y1="150" x2="390" y2="150" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <text x="355" y="140" font-size="10" fill="#666">78ms</text>
+    
+    <!-- Lambda Function -->
+    <rect x="390" y="120" width="120" height="60" fill="#ff6f00" stroke="#e65100" stroke-width="2" rx="5"/>
+    <text x="450" y="145" font-size="12" text-anchor="middle" fill="white">Lambda</text>
+    <text x="450" y="160" font-size="12" text-anchor="middle" fill="white">Spring Boot</text>
+    
+    <!-- Performance Metrics -->
+    <rect x="80" y="220" width="440" height="140" fill="white" stroke="#4caf50" stroke-width="1" rx="5"/>
+    <text x="300" y="245" font-size="14" font-weight="bold" text-anchor="middle" fill="#2e7d32">
+      Performance Metrics
+    </text>
+    
+    <text x="100" y="270" font-size="12" fill="#333">• Throughput: 70.27 req/sec</text>
+    <text x="100" y="290" font-size="12" fill="#333">• Mean Response: 142ms</text>
+    <text x="100" y="310" font-size="12" fill="#333">• P50: 118ms | P95: 211ms | P99: 263ms</text>
+    <text x="100" y="330" font-size="12" fill="#333">• Max Latency: 298ms</text>
+    <text x="100" y="350" font-size="12" fill="#4caf50" font-weight="bold">✓ Consistent & Fast</text>
+  </g>
+  
+  <!-- ECS Architecture (Right Side) -->
+  <g id="ecs-arch">
+    <!-- Background -->
+    <rect x="650" y="60" width="500" height="320" fill="#ffebee" stroke="#f44336" stroke-width="2" rx="10"/>
+    <text x="900" y="90" font-size="18" font-weight="bold" text-anchor="middle" fill="#c62828">
+      ECS Architecture 🔴
+    </text>
+    
+    <!-- Client -->
+    <circle cx="720" cy="150" r="30" fill="#2196f3" stroke="#1565c0" stroke-width="2"/>
+    <text x="720" y="155" font-size="12" text-anchor="middle" fill="white">Client</text>
+    
+    <!-- Arrow to ALB (with warning) -->
+    <line x1="750" y1="150" x2="820" y2="150" stroke="#f44336" stroke-width="3" marker-end="url(#arrowhead-red)"/>
+    <text x="785" y="140" font-size="10" fill="#c62828" font-weight="bold">850ms!</text>
+    
+    <!-- ALB -->
+    <rect x="820" y="120" width="100" height="60" fill="#ff9800" stroke="#f57c00" stroke-width="2" rx="5"/>
+    <text x="870" y="145" font-size="12" text-anchor="middle" fill="white">ALB</text>
+    <text x="870" y="160" font-size="10" text-anchor="middle" fill="white">(Issues)</text>
+    
+    <!-- Arrow to ECS -->
+    <line x1="920" y1="150" x2="990" y2="150" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <text x="955" y="140" font-size="10" fill="#666">49ms</text>
+    
+    <!-- ECS Tasks -->
+    <rect x="990" y="120" width="120" height="60" fill="#3f51b5" stroke="#283593" stroke-width="2" rx="5"/>
+    <text x="1050" y="145" font-size="12" text-anchor="middle" fill="white">ECS Fargate</text>
+    <text x="1050" y="160" font-size="12" text-anchor="middle" fill="white">Spring Boot</text>
+    
+    <!-- Performance Metrics -->
+    <rect x="680" y="220" width="440" height="140" fill="white" stroke="#f44336" stroke-width="1" rx="5"/>
+    <text x="900" y="245" font-size="14" font-weight="bold" text-anchor="middle" fill="#c62828">
+      Performance Metrics
+    </text>
+    
+    <text x="700" y="270" font-size="12" fill="#333">• Throughput: 6.02 req/sec (11.7x slower)</text>
+    <text x="700" y="290" font-size="12" fill="#333">• Mean Response: 1,661ms (11.7x slower)</text>
+    <text x="700" y="310" font-size="12" fill="#333">• P50: 89ms | P95: 3,147ms | P99: 11,177ms</text>
+    <text x="700" y="330" font-size="12" fill="#333">• Max Latency: 67,093ms (67 seconds!)</text>
+    <text x="700" y="350" font-size="12" fill="#f44336" font-weight="bold">✗ Connection Issues</text>
+  </g>
+  
+  <!-- Comparison Chart -->
+  <g id="comparison-chart">
+    <text x="600" y="420" font-size="18" font-weight="bold" text-anchor="middle" fill="#333">
+      Response Time Comparison
+    </text>
+    
+    <!-- Lambda Bar -->
+    <rect x="100" y="450" width="300" height="40" fill="#4caf50" stroke="#2e7d32" stroke-width="2" rx="5"/>
+    <text x="110" y="475" font-size="14" fill="white" font-weight="bold">Lambda: 142ms</text>
+    
+    <!-- ECS Bar -->
+    <rect x="100" y="510" width="1000" height="40" fill="#f44336" stroke="#c62828" stroke-width="2" rx="5"/>
+    <text x="110" y="535" font-size="14" fill="white" font-weight="bold">ECS: 1,661ms (11.7x slower)</text>
+    
+    <!-- Scale -->
+    <line x1="100" y1="570" x2="1100" y2="570" stroke="#999" stroke-width="1"/>
+    <text x="100" y="590" font-size="10" fill="#666">0ms</text>
+    <text x="400" y="590" font-size="10" fill="#666">500ms</text>
+    <text x="700" y="590" font-size="10" fill="#666">1000ms</text>
+    <text x="1000" y="590" font-size="10" fill="#666">1500ms</text>
+  </g>
+  
+  <!-- Root Cause Analysis -->
+  <g id="root-cause">
+    <rect x="100" y="620" width="1000" height="150" fill="#fff3e0" stroke="#ff9800" stroke-width="2" rx="10"/>
+    <text x="600" y="650" font-size="16" font-weight="bold" text-anchor="middle" fill="#e65100">
+      🔍 Root Cause: ECS Connection Bottleneck
+    </text>
+    
+    <text x="120" y="680" font-size="13" fill="#333">
+      • Lambda: Connection (61ms) + Processing (78ms) = 139ms ✅ Balanced
+    </text>
+    <text x="120" y="705" font-size="13" fill="#333">
+      • ECS: Connection (850ms) + Processing (49ms) = 899ms 🔴 Connection is 95% of latency!
+    </text>
+    <text x="120" y="730" font-size="13" fill="#333">
+      • Issue: ALB target health problems, insufficient tasks, or network configuration
+    </text>
+    <text x="120" y="755" font-size="13" fill="#e65100" font-weight="bold">
+      • Fix: Check ALB health, increase tasks to 4, adjust health check settings
+    </text>
+  </g>
+  
+  <!-- Arrow markers -->
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#333"/>
+    </marker>
+    <marker id="arrowhead-red" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#f44336"/>
+    </marker>
+  </defs>
+</svg>
