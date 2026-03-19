@@ -38,8 +38,9 @@ RESULTS_FILE="load-test-results-${TEST_NAME}-$(date +%Y%m%d-%H%M%S).txt"
 echo "Running test..."
 ab -n $((DURATION * CONCURRENT_USERS)) \
    -c $CONCURRENT_USERS \
+   -s 120 \
    -g "${RESULTS_FILE}.tsv" \
-   "${ENDPOINT_URL}/api/hello" | tee "$RESULTS_FILE"
+   "${ENDPOINT_URL}" | tee "$RESULTS_FILE"
 
 echo ""
 echo "Results saved to: $RESULTS_FILE"

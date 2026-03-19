@@ -1,0 +1,42 @@
+This is ApacheBench, Version 2.3 <$Revision: 1913912 $>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking Spring-Sprin-XCqriCDaaL1u-1338277800.eu-west-1.elb.amazonaws.com (be patient)
+
+
+Server Software:        
+Server Hostname:        Spring-Sprin-XCqriCDaaL1u-1338277800.eu-west-1.elb.amazonaws.com
+Server Port:            80
+
+Document Path:          /api/hello
+Document Length:        51 bytes
+
+Concurrency Level:      10
+Time taken for tests:   66.139 seconds
+Complete requests:      600
+Failed requests:        0
+Total transferred:      335400 bytes
+HTML transferred:       30600 bytes
+Requests per second:    9.07 [#/sec] (mean)
+Time per request:       1102.323 [ms] (mean)
+Time per request:       110.232 [ms] (mean, across all concurrent requests)
+Transfer rate:          4.95 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:       36  899 2976.2     44   35070
+Processing:    37   49  19.9     43     132
+Waiting:       36   48  19.7     42     130
+Total:         76  947 2975.9     90   35112
+
+Percentage of the requests served within a certain time (ms)
+  50%     90
+  66%    152
+  75%    173
+  80%   1081
+  90%   2097
+  95%   4084
+  98%   7090
+  99%  19149
+ 100%  35112 (longest request)

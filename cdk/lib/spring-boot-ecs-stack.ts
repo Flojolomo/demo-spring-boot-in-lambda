@@ -25,8 +25,8 @@ export class SpringBootEcsStack extends cdk.Stack {
 
     // Task Definition
     const taskDefinition = new ecs.FargateTaskDefinition(this, 'SpringBootTaskDef', {
-      memoryLimitMiB: 1024,
-      cpu: 512
+      memoryLimitMiB: 2048, // Increased from 1024 to handle load better
+      cpu: 1024 // Increased from 512 - Spring Boot needs more CPU under load
     });
 
     // Container from Dockerfile
